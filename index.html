@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Путь Героя: Рахимжан Кошкарбаев</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700&family=Roboto:wght@400;500&family=Special+Elite&display=swap');
+        
+        /* === ОБЩИЕ СТИЛИ === */
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f3f4f6; /* Светлый фон для викторины */
+            transition: background-color 1s ease;
+        }
+        
+        /* Стили для режима игры */
+        body.game-mode {
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            touch-action: none;
+            width: 100vw;
+            height: 100vh;
+            font-family: 'Special Elite', cursive;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Merriweather', serif;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* === СТИЛИ ИГРЫ (CRT и прочее) === */
+        /* CRT эффект (включается только в режиме игры) */
+        .crt::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(255, 255, 255, 0.03) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            z-index: 100;
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none;
+        }
+
+        #game-interface {
+            display: none; /* Скрыт по умолчанию */
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100vh; /* На всю высоту */
+            max-width: 600px; /* Чуть шире для удобства */
+            margin: 0 auto;
+            background: #2b2b2b;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border-left: 2px solid #333;
+            border-right: 2px solid #333;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .modal {
+            background: rgba(20, 20, 20, 0.95);
+            border: 1px solid #555;
+            backdrop-filter: blur(10px);
+            z-index: 110;
+        }
+
+        #joystick-wrapper {
+            position: absolute;
+            bottom: 50px;
+            right: 40px;
+            width: 130px;
+            height: 130px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 60;
+            pointer-events: auto;
+            touch-action: none;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+        }
+        #joystick-knob {
+            width: 55px;
+            height: 55px;
+            background: rgba(255, 255, 255, 0.25);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            transition: transform 0.1s ease-out;
+        }
+
+        #fire-btn-wrapper {
+            position: absolute;
+            bottom: 50px;
+            left: 40px;
+            width: 100px;
+            height: 100px;
+            z-index: 60;
+            pointer-events: auto;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #fire-btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(180, 50, 50, 0.5);
+            border: 2px solid rgba(255, 100, 100, 0.6);
+            border-radius: 50%;
+            color: white;
+            font-family: 'Special Elite', cursive;
+            font-weight: bold;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
+            box-shadow: 0 0 20px rgba(255, 50, 50, 0.3);
+            transition: all 0.1s;
+        }
+        
+        #fire-btn:active {
+            background: rgba(220, 60, 60, 0.8);
+            transform: scale(0.95);
+            box-shadow: 0 0 30px rgba(255, 50, 50, 0.6);
+        }
+
+        .instruction-step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            text-align: left;
+        }
+        .step-icon {
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #333;
+            border: 1px solid #555;
+            border-radius: 6px;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .pulse-text { animation: pulse 2s infinite; }
+        
+        .shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        
+        .victory-flash {
+            background-color: white;
+            animation: flash 2s ease-out forwards;
+        }
+        @keyframes flash {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        #boss-ui {
+            position: absolute;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 1s;
+            pointer-events: none;
+            z-index: 55;
+        }
+        
+        /* Эффект секретного документа */
+        .secret-doc {
+            background-image: repeating-linear-gradient(45deg, rgba(255,0,0,0.05) 0, rgba(255,0,0,0.05) 10px, transparent 10px, transparent 20px);
+            border: 2px dashed rgba(200, 50, 50, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= ЧАСТЬ 1: ВИКТОРИНА ================= -->
+    <div id="quiz-interface" class="min-h-screen flex items-center justify-center p-4">
+        <div class="max-w-2xl w-full bg-white rounded-xl shadow-2xl overflow-hidden border-t-4 border-red-700">
+            <!-- Header -->
+            <div class="bg-stone-800 p-6 text-center">
+                <h1 class="text-2xl md:text-3xl font-bold text-white mb-2">Путь Героя</h1>
+                <p class="text-stone-300 italic">Викторина о жизни Рахимжана Кошкарбаева</p>
+            </div>
+
+            <!-- Intro Section (Video Requirement) -->
+            <div id="intro-section" class="p-8 text-center fade-in">
+                <div class="mb-6 text-red-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <h2 class="text-xl font-bold text-gray-800 mb-4">Внимание!</h2>
+                <p class="text-gray-600 mb-6 text-lg">
+                    Чтобы пройти эту миссию, необходимо сначала ознакомиться с досье (видео). 
+                    <br><br>
+                    <span class="font-bold text-red-800">Задача:</span> Решить викторину <span class="uppercase font-bold underline decoration-red-500">без единой ошибки</span>.
+                </p>
+                
+                <a id="video-link-btn" href="https://drive.google.com/file/d/1c7P6zP_Etw0tJABCyxqM1or71cnxYG_z/view?usp=sharing" target="_blank" class="inline-flex items-center justify-center w-full md:w-auto bg-red-700 hover:bg-red-800 text-white font-bold py-3 px-6 rounded shadow-lg transition duration-200 mb-4 md:mb-0 md:mr-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z" />
+                    </svg>
+                    Смотреть видео
+                </a>
+
+                <button id="start-quiz-btn" class="hidden w-full md:w-auto bg-stone-800 hover:bg-stone-900 text-white font-bold py-3 px-6 rounded shadow-lg transition duration-200 mt-4 md:mt-0">
+                    Я посмотрел, начать тест
+                </button>
+                
+                <p id="hint-text" class="text-sm text-gray-400 mt-4">(Нажмите на кнопку видео, чтобы разблокировать тест)</p>
+            </div>
+
+            <!-- Quiz Container -->
+            <div id="quiz-container" class="hidden p-6 md:p-8">
+                <!-- Question Section -->
+                <div id="question-section" class="fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <span class="bg-red-100 text-red-800 text-xs font-semibold px-2.5 py-0.5 rounded uppercase tracking-wide">Вопрос <span id="q-number">1</span> из <span id="total-questions">5</span></span>
+                        <span class="text-stone-500 text-sm font-medium">Счет: <span id="score">0</span></span>
+                    </div>
+                    
+                    <h2 id="question-text" class="text-xl md:text-2xl font-bold text-gray-800 mb-6 leading-relaxed"></h2>
+                    <div id="options-container" class="grid gap-3"></div>
+                    <div id="feedback" class="hidden mt-6 p-4 rounded-lg border"></div>
+                    <button id="next-btn" class="hidden mt-6 w-full bg-stone-800 hover:bg-stone-900 text-white font-bold py-3 px-4 rounded transition duration-200">
+                        Следующий вопрос
+                    </button>
+                </div>
+
+                <!-- Result Section -->
+                <div id="result-section" class="hidden text-center fade-in py-8">
+                    <div id="result-icon-container" class="mb-6 inline-block p-4 rounded-full"></div>
+                    <h2 id="result-title" class="text-3xl font-bold text-gray-800 mb-2"></h2>
+                    <p class="text-xl text-gray-600 mb-8">Ваш результат: <span id="final-score" class="font-bold"></span> из <span id="final-total">5</span></p>
+                    <div id="result-message" class="text-gray-700 mb-8 px-4 border-l-4 text-left mx-auto max-w-md bg-gray-50 p-4 rounded-r"></div>
+                    
+                    <!-- Кнопка перехода к игре (скрыта если проигрыш) -->
+                    <button id="start-game-btn" class="hidden bg-green-700 hover:bg-green-800 text-white font-bold py-4 px-8 rounded shadow-lg transition duration-200 uppercase tracking-widest animate-pulse">
+                        Начать штурм Рейхстага ⚔️
+                    </button>
+
+                    <button id="retry-btn" onclick="location.reload()" class="bg-red-700 hover:bg-red-800 text-white font-bold py-3 px-8 rounded shadow-lg transition duration-200">
+                        Пройти заново
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ЧАСТЬ 2: ИГРА ================= -->
+    <div id="game-interface">
+        <div id="game-container">
+            <div id="flash-overlay" class="absolute inset-0 z-[120] pointer-events-none"></div>
+
+            <!-- UI -->
+            <div id="ui-header" class="absolute top-0 left-0 w-full p-4 z-50 flex justify-between items-start pointer-events-none">
+                <div class="flex flex-col gap-1">
+                    <div id="hearts" class="text-2xl flex gap-1 drop-shadow-md">❤️❤️❤️</div>
+                    <div class="h-2 w-36 bg-black/60 rounded-sm border border-white/20 overflow-hidden shadow-lg">
+                        <div id="dist-bar" class="h-full bg-gradient-to-r from-red-800 to-red-600 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="text-[10px] uppercase font-bold text-white/80 tracking-widest drop-shadow-sm">До Рейхстага: <span id="dist-val">0</span>м</div>
+                </div>
+                <div class="text-right text-white/50 uppercase text-[9px] leading-tight font-bold tracking-wider drop-shadow-sm">
+                    Берлин<br>30.04.1945
+                </div>
+            </div>
+
+            <!-- Boss UI -->
+            <div id="boss-ui">
+                <div class="text-red-500 font-bold uppercase text-xs mb-1 tracking-[0.2em] bg-black/70 inline-block px-3 py-1 rounded border border-red-900/30 shadow-lg">Pz.Kpfw. VI «Тигр»</div>
+                <div class="h-3 w-full bg-black/60 border border-red-900/50 rounded overflow-hidden shadow-lg">
+                    <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-red-900 via-red-600 to-red-900 transition-all duration-100" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Controls UI -->
+            <div id="controls-ui" class="absolute inset-0 pointer-events-none">
+                <div id="joystick-wrapper">
+                    <div id="joystick-knob"></div>
+                </div>
+                <div id="fire-btn-wrapper">
+                    <button id="fire-btn" class="pointer-events-auto">ОГОНЬ</button>
+                </div>
+            </div>
+
+            <!-- Инструкция Игры -->
+            <div id="startModal" class="absolute inset-0 z-[100] flex items-center justify-center p-4 bg-black/85">
+                <div class="modal p-8 text-center w-full max-w-sm border-red-900/40 shadow-2xl">
+                    <h1 class="text-3xl text-red-600 mb-6 font-bold uppercase tracking-tighter drop-shadow-md">Штурм Рейхстага</h1>
+                    
+                    <div class="space-y-4 mb-8 bg-black/30 p-4 rounded-lg border border-white/5">
+                        <div class="instruction-step">
+                            <div class="step-icon text-xl">🕹️</div>
+                            <p class="text-xs leading-tight text-white/90"><b>Управление:</b> Тяните джойстик справа для движения.</p>
+                        </div>
+                        <div class="instruction-step">
+                            <div class="step-icon text-red-500 text-xl">💥</div>
+                            <p class="text-xs leading-tight text-white/90"><b>Стрельба:</b> Нажимайте кнопку слева, чтобы уничтожать врагов.</p>
+                        </div>
+                        <div class="instruction-step">
+                            <div class="step-icon text-zinc-400 text-xl">🛡️</div>
+                            <p class="text-xs leading-tight text-white/90"><b>Тактика:</b> Прячьтесь в воронках. В конце вас ждет Танк.</p>
+                        </div>
+                    </div>
+
+                    <button onclick="startDialogue()" class="w-full bg-gradient-to-b from-red-800 to-red-900 py-4 font-bold hover:from-red-700 hover:to-red-800 transition shadow-[0_4px_0_rgb(60,0,0)] active:translate-y-1 active:shadow-none uppercase tracking-widest text-sm text-white border border-red-700/50">В бой за Родину!</button>
+                </div>
+            </div>
+
+            <!-- Диалоги -->
+            <div id="dialogueModal" class="absolute inset-0 z-[105] flex items-end justify-center p-4 bg-black/60 hidden">
+                <div class="modal w-full max-w-lg p-6 mb-32 border-red-900 shadow-2xl bg-zinc-900/95">
+                    <div id="char-name" class="text-red-500 font-bold mb-2 uppercase text-xs tracking-widest border-b border-red-900/30 pb-1">Р. Кошкарбаев</div>
+                    <p id="char-text" class="text-sm italic opacity-90 mb-6 min-h-[3rem] leading-relaxed text-gray-200 font-serif">"Григорий, видишь купол? Это наша цель."</p>
+                    <div class="flex justify-end">
+                        <button id="nextDialogueBtn" class="bg-zinc-700 px-8 py-2 text-xs font-bold uppercase hover:bg-zinc-600 border border-zinc-500 transition text-white shadow-lg">Далее →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Поражение в игре -->
+            <div id="gameOverModal" class="absolute inset-0 z-[100] flex items-center justify-center p-6 bg-black/95 hidden">
+                <div class="modal p-10 text-center border-red-900/60 shadow-2xl max-w-sm">
+                    <h2 class="text-3xl text-red-600 mb-4 font-bold uppercase tracking-widest">Герои пали</h2>
+                    <div class="w-16 h-0.5 bg-red-900 mx-auto mb-6"></div>
+                    <p class="text-sm mb-8 opacity-70 leading-relaxed font-serif">Враг оказался сильнее в этот раз. Используйте укрытия.</p>
+                    <button onclick="restartGame()" class="bg-white text-black px-10 py-3 text-xs font-bold hover:bg-gray-200 transition uppercase tracking-widest shadow-lg">Повторить атаку</button>
+                </div>
+            </div>
+
+            <!-- Победа в игре -->
+            <div id="winModal" class="absolute inset-0 z-[130] flex items-center justify-center p-4 bg-zinc-900/90 hidden">
+                <div class="modal p-8 text-center border-yellow-600/50 shadow-2xl max-w-md bg-black/95">
+                    <h2 class="text-4xl text-yellow-500 mb-4 font-bold uppercase tracking-tighter drop-shadow-lg">ПОБЕДА!</h2>
+                    <div class="w-full h-px bg-yellow-900/50 mb-6"></div>
+                    
+                    <p class="text-sm italic mb-6 leading-relaxed text-gray-300 font-serif">
+                        "30 апреля 1945 года. Знамя Победы водружено над Рейхстагом. Подвиг ваш бессмертен!"
+                    </p>
+
+                    <!-- Секретная подсказка -->
+                    <div class="secret-doc bg-red-950/40 p-4 rounded mb-8 relative overflow-hidden text-left">
+                        <div class="absolute top-2 right-2 p-1">
+                            <div class="text-[8px] border border-red-500 text-red-500 px-1 uppercase transform rotate-12">Сов. Секретно</div>
+                        </div>
+                        <h3 class="text-yellow-600 font-bold uppercase text-[10px] mb-2 tracking-[0.2em] border-b border-yellow-800/30 pb-1">Следующий шаг:</h3>
+                        <p class="text-white/90 text-xs font-mono leading-relaxed">
+                            > Приказ №1:<br>
+                            > <span class="text-yellow-400 font-bold">"Возьмите карту у солдата, чтобы дойти до музея!"</span>
+                        </p>
+                    </div>
+
+                    <button onclick="location.reload()" class="bg-yellow-700 text-yellow-100 px-12 py-3 text-xs font-bold uppercase tracking-widest hover:bg-yellow-600 transition shadow-[0_0_15px_rgba(234,179,8,0.2)] border border-yellow-500/30">В начало</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= СКРИПТЫ ================= -->
+    <script>
+        // --- 1. ЛОГИКА ВИКТОРИНЫ ---
+        const questions = [
+            {
+                question: "Куда попал Рахимжан Кошкарбаев в 1937 году, когда ему было 13 лет?",
+                options: ["В Суворовское училище", "В детский дом", "На завод в Балхаше", "На фронт сыном полка"],
+                correct: 1, 
+                explanation: "После репрессий отца в 1937 году 13-летний Рахимжан оказался в детском доме."
+            },
+            {
+                question: "Какое военное училище Рахимжан окончил с отличием в октябре 1944 года?",
+                options: ["Рязанское артиллерийское", "Алматинское пехотное", "Тамбовское общевойсковое (во Фрунзе)", "Омское танковое"],
+                correct: 2,
+                explanation: "Он обучался в Тамбовском общевойсковом училище, эвакуированном во Фрунзе."
+            },
+            {
+                question: "С кем вместе Рахимжан Кошкарбаев водрузил флаг на Рейхстаг?",
+                options: ["С Мелитоном Кантарией", "С Григорием Булатовым", "С Михаилом Егоровым", "С Бауыржаном Момышулы"],
+                correct: 1,
+                explanation: "Кошкарбаев и красноармеец Григорий Булатов первыми закрепили флаг."
+            },
+            {
+                question: "Кем работал Рахимжан Кошкарбаев в послевоенные годы?",
+                options: ["Директором школы", "Директором гостиницы «Алма-Ата»", "Министром культуры", "Военкомом"],
+                correct: 1,
+                explanation: "Он работал директором гостиницы «Алма-Ата»."
+            },
+            {
+                question: "Какое звание было присвоено ему в 1999 году (посмертно)?",
+                options: ["Герой Советского Союза", "Герой Соц. Труда", "Халық Қаһарманы", "Орден «Отан»"],
+                correct: 2,
+                explanation: "Ему присвоили звание «Халық Қаһарманы» (Народный Герой)."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        // Элементы викторины
+        const introSection = document.getElementById('intro-section');
+        const videoBtn = document.getElementById('video-link-btn');
+        const startQuizBtn = document.getElementById('start-quiz-btn');
+        const hintText = document.getElementById('hint-text');
+        const quizContainer = document.getElementById('quiz-container');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedback = document.getElementById('feedback');
+        const nextBtn = document.getElementById('next-btn');
+        const qNumber = document.getElementById('q-number');
+        const totalQuestionsSpan = document.getElementById('total-questions');
+        const scoreDisplay = document.getElementById('score');
+        const questionSection = document.getElementById('question-section');
+        const resultSection = document.getElementById('result-section');
+        const finalScore = document.getElementById('final-score');
+        const finalTotalSpan = document.getElementById('final-total');
+        const resultMessage = document.getElementById('result-message');
+        const resultTitle = document.getElementById('result-title');
+        const resultIconContainer = document.getElementById('result-icon-container');
+        const startGameBtn = document.getElementById('start-game-btn');
+        const retryBtn = document.getElementById('retry-btn');
+        
+        // Логика Интро
+        videoBtn.addEventListener('click', () => {
+            videoBtn.classList.add('opacity-50');
+            startQuizBtn.classList.remove('hidden');
+            startQuizBtn.classList.add('inline-flex', 'animate-pulse');
+            hintText.classList.add('hidden');
+        });
+
+        startQuizBtn.addEventListener('click', () => {
+            introSection.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            loadQuestion();
+        });
+
+        function loadQuestion() {
+            answered = false;
+            const currentQ = questions[currentQuestionIndex];
+            questionText.textContent = currentQ.question;
+            qNumber.textContent = currentQuestionIndex + 1;
+            totalQuestionsSpan.textContent = questions.length;
+            optionsContainer.innerHTML = '';
+            feedback.className = 'hidden mt-6 p-4 rounded-lg border'; 
+            nextBtn.classList.add('hidden');
+
+            currentQ.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-4 rounded border border-gray-300 hover:bg-gray-50 hover:border-gray-400 transition duration-200 font-medium text-gray-700 bg-white shadow-sm';
+                btn.textContent = option;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, selectedBtn) {
+            if (answered) return;
+            answered = true;
+            const currentQ = questions[currentQuestionIndex];
+            const buttons = optionsContainer.getElementsByTagName('button');
+
+            if (selectedIndex === currentQ.correct) {
+                score++;
+                scoreDisplay.textContent = score;
+                selectedBtn.classList.replace('bg-white', 'bg-green-100');
+                selectedBtn.classList.add('border-green-500', 'text-green-800');
+                feedback.innerHTML = `<p class="font-bold text-green-800">Верно!</p><p class="text-green-700 mt-1">${currentQ.explanation}</p>`;
+                feedback.classList.add('bg-green-50', 'border-green-200', 'block');
+                feedback.classList.remove('hidden');
+            } else {
+                selectedBtn.classList.replace('bg-white', 'bg-red-100');
+                selectedBtn.classList.add('border-red-500', 'text-red-800');
+                buttons[currentQ.correct].classList.replace('bg-white', 'bg-green-100');
+                buttons[currentQ.correct].classList.add('border-green-500', 'text-green-800');
+                feedback.innerHTML = `<p class="font-bold text-red-800">Ошибка!</p><p class="text-red-700 mt-1">${currentQ.explanation}</p>`;
+                feedback.classList.add('bg-red-50', 'border-red-200', 'block');
+                feedback.classList.remove('hidden');
+            }
+
+            for (let btn of buttons) {
+                btn.disabled = true;
+                if (!btn.classList.contains('bg-green-100') && !btn.classList.contains('bg-red-100')) {
+                    btn.classList.add('opacity-60');
+                }
+            }
+
+            nextBtn.textContent = (currentQuestionIndex < questions.length - 1) ? "Следующий вопрос" : "Завершить и проверить";
+            nextBtn.classList.remove('hidden');
+        }
+
+        nextBtn.onclick = () => {
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        };
+
+        function showResults() {
+            questionSection.classList.add('hidden');
+            resultSection.classList.remove('hidden');
+            finalScore.textContent = score;
+            finalTotalSpan.textContent = questions.length;
+
+            if (score === questions.length) {
+                // WIN
+                resultIconContainer.className = "mb-6 inline-block p-4 rounded-full bg-green-100 text-green-600";
+                resultIconContainer.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`;
+                resultTitle.textContent = "Допуск получен!";
+                finalScore.className = "font-bold text-green-700";
+                resultMessage.innerHTML = `<p class="font-bold mb-2">Отличная работа!</p><p>Вы доказали свои знания. Теперь вам предстоит повторить путь героя в виртуальном пространстве.</p>`;
+                
+                retryBtn.classList.add('hidden');
+                startGameBtn.classList.remove('hidden');
+            } else {
+                // LOSE
+                resultIconContainer.className = "mb-6 inline-block p-4 rounded-full bg-red-100 text-red-600";
+                resultIconContainer.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`;
+                resultTitle.textContent = "Допуск отклонен";
+                finalScore.className = "font-bold text-red-700";
+                resultMessage.innerHTML = `<p class="font-bold mb-2">Условие не выполнено.</p><p>Для доступа к миссии необходимо ответить на <strong>все</strong> вопросы без ошибок. Посмотрите видео еще раз.</p>`;
+                retryBtn.classList.remove('hidden');
+                startGameBtn.classList.add('hidden');
+            }
+        }
+
+        // --- ПЕРЕХОД К ИГРЕ ---
+        startGameBtn.addEventListener('click', transitionToGame);
+
+        function transitionToGame() {
+            // Скрыть викторину
+            document.getElementById('quiz-interface').style.display = 'none';
+            // Показать игру
+            document.getElementById('game-interface').style.display = 'block';
+            
+            // Включить стили игры
+            document.body.classList.add('game-mode', 'crt');
+            
+            // Запустить инициализацию игры
+            initGame();
+        }
+
+        // --- 2. ЛОГИКА ИГРЫ ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = {'C3': 130.81, 'D3': 146.83, 'Eb3': 155.56, 'F3': 174.61, 'G3': 196.00, 'Ab3': 207.65, 'Bb3': 233.08, 'C4': 261.63, 'D4': 293.66, 'Eb4': 311.13, 'F4': 349.23, 'G4': 392.00, 'Ab4': 415.30, 'Bb4': 466.16};
+        const melody = ['C4', 'C4', 'Eb4', 'F4', 'G4', 'F4', 'Eb4', 'D4', 'C4', 'C4', 'Eb4', 'F4', 'G4', 'Bb4', 'Ab4', 'G4'];
+        const bass = ['C3', 'C3', 'C3', 'C3', 'Ab2', 'Ab2', 'Bb2', 'Bb2'];
+        let step = 0;
+
+        // Переменные игры
+        let canvas, ctx, container;
+        let gameActive = false;
+        let victoryScene = false;
+        let distance = 0;
+        const targetDistance = 1000;
+        let lives = 3;
+        let invincible = 0;
+        let shellTimer = 0;
+        let victoryTimer = 0;
+        const player = { x: 0, y: 0, w: 34, h: 50, speed: 4.5, flagAngle: 0 };
+        let enemyBullets = [], playerBullets = [], shells = [], explosions = [], craters = [], buildings = [], embers = [], smokeParticles = [], debris = [], enemies = [];
+        const maxEnemies = 3;
+        let bossMode = false, bossDefeated = false, boss = null;
+        let joystickState = { x: 0, y: 0, active: false };
+        let currentDialogue = 0;
+
+        function playMusicStep() {
+            if (!gameActive || victoryScene) return;
+            const time = audioCtx.currentTime;
+            const oscM = audioCtx.createOscillator();
+            const gainM = audioCtx.createGain();
+            oscM.type = 'square'; oscM.frequency.setValueAtTime(notes[melody[step % melody.length]], time);
+            gainM.gain.setValueAtTime(0.015, time); gainM.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+            oscM.connect(gainM); gainM.connect(audioCtx.destination); oscM.start(time); oscM.stop(time + 0.15);
+
+            const oscB = audioCtx.createOscillator();
+            const gainB = audioCtx.createGain();
+            oscB.type = 'triangle'; oscB.frequency.setValueAtTime(notes[bass[Math.floor(step/2) % bass.length]] || 110, time);
+            gainB.gain.setValueAtTime(0.03, time); gainB.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
+            oscB.connect(gainB); gainB.connect(audioCtx.destination); oscB.start(time); oscB.stop(time + 0.3);
+            step++; setTimeout(playMusicStep, 150);
+        }
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const t = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            
+            if (type === 'shoot') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(440, t); osc.frequency.exponentialRampToValueAtTime(100, t + 0.1);
+                g.gain.setValueAtTime(0.1, t); g.gain.linearRampToValueAtTime(0, t + 0.1);
+            } else if (type === 'enemyShoot') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(150 + Math.random()*50, t); osc.frequency.exponentialRampToValueAtTime(40, t + 0.08);
+                g.gain.setValueAtTime(0.03, t); g.gain.linearRampToValueAtTime(0, t + 0.08);
+            } else if (type === 'tank') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(60, t); osc.frequency.exponentialRampToValueAtTime(10, t + 0.4);
+                g.gain.setValueAtTime(0.4, t); g.gain.linearRampToValueAtTime(0, t + 0.4);
+            } else if (type === 'hit') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(80, t); osc.frequency.linearRampToValueAtTime(20, t + 0.15);
+                g.gain.setValueAtTime(0.15, t); g.gain.linearRampToValueAtTime(0, t + 0.15);
+            }
+            osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + (type === 'tank' ? 0.4 : 0.15));
+        }
+
+        function initControls() {
+            const joystickWrapper = document.getElementById('joystick-wrapper');
+            const joystickKnob = document.getElementById('joystick-knob');
+            const fireBtn = document.getElementById('fire-btn');
+
+            const handleTouch = (e) => {
+                const touch = e.touches[0];
+                const rect = joystickWrapper.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                let dx = touch.clientX - centerX;
+                let dy = touch.clientY - centerY;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                const maxDist = rect.width / 2;
+                if (dist > maxDist) { dx *= maxDist / dist; dy *= maxDist / dist; }
+                joystickState.x = dx / maxDist;
+                joystickState.y = dy / maxDist;
+                joystickState.active = true;
+                joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            };
+            const resetJoystick = () => {
+                joystickState.x = 0; joystickState.y = 0; joystickState.active = false;
+                joystickKnob.style.transform = `translate(0, 0)`;
+            };
+            joystickWrapper.addEventListener('touchstart', (e) => { e.preventDefault(); handleTouch(e); });
+            joystickWrapper.addEventListener('touchmove', (e) => { e.preventDefault(); handleTouch(e); });
+            joystickWrapper.addEventListener('touchend', resetJoystick);
+            joystickWrapper.addEventListener('touchcancel', resetJoystick);
+
+            const fire = (e) => {
+                if(e) e.preventDefault();
+                if (!gameActive || victoryScene) return;
+                playerBullets.push({ x: player.x, y: player.y, vx: 0, vy: -12 });
+                playSound('shoot');
+            };
+            fireBtn.addEventListener('touchstart', fire);
+            fireBtn.addEventListener('mousedown', fire);
+        }
+
+        const dialogues = [
+            { name: "Рахимжан Кошкарбаев", text: "Григорий, видишь купол? Это наша цель. Мы должны дойти любой ценой." },
+            { name: "Григорий Булатов", text: "Вижу, лейтенант. Немцы засели в развалинах. Я прикрою, ты командуй!" },
+            { name: "Рахимжан Кошкарбаев", text: "Вперед, к ступеням! За Родину!" }
+        ];
+
+        window.startDialogue = function() {
+            document.getElementById('startModal').classList.add('hidden');
+            document.getElementById('dialogueModal').classList.remove('hidden');
+            updateDialogueUI();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        };
+
+        function updateDialogueUI() {
+            const d = dialogues[currentDialogue];
+            document.getElementById('char-name').innerText = d.name;
+            document.getElementById('char-text').innerText = d.text;
+        }
+
+        document.getElementById('nextDialogueBtn').onclick = () => {
+            currentDialogue++;
+            if (currentDialogue < dialogues.length) { updateDialogueUI(); }
+            else { document.getElementById('dialogueModal').classList.add('hidden'); startGameLoop(); }
+        };
+
+        function startGameLoop() {
+            gameActive = true;
+            playMusicStep();
+        }
+
+        window.restartGame = function() {
+            document.getElementById('gameOverModal').classList.add('hidden');
+            distance = 0;
+            lives = 3;
+            bossMode = false;
+            bossDefeated = false;
+            boss = null;
+            enemies = [];
+            playerBullets = [];
+            enemyBullets = [];
+            shells = [];
+            explosions = [];
+            updateHearts();
+            document.getElementById('boss-ui').style.opacity = '0';
+            player.x = canvas.width / 2;
+            player.y = canvas.height - 150;
+            gameActive = true;
+            playMusicStep();
+        };
+
+        function initGame() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            container = document.getElementById('game-container');
+            
+            canvas.width = container.offsetWidth; canvas.height = container.offsetHeight;
+            player.x = canvas.width / 2; player.y = canvas.height - 150;
+            
+            initControls();
+            
+            // Начальная генерация окружения
+            for(let i=0; i<6; i++) spawnCrater(Math.random() * canvas.height);
+            for(let i=0; i<6; i++) spawnBuilding(i * 250 - 300);
+            for(let i=0; i<50; i++) spawnDebris();
+            for(let i=0; i<30; i++) spawnEmber();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Вспомогательные функции игры ---
+        function spawnDebris() { debris.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, size: 1 + Math.random() * 2, color: Math.random() > 0.5 ? '#3a3a3a' : '#222' }); }
+        function spawnEmber() { embers.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, vx: (Math.random() - 0.5) * 1, vy: 1 + Math.random() * 2, size: 1 + Math.random() * 2, life: Math.random() }); }
+        function spawnSmoke(x, y, size = 15) { smokeParticles.push({ x, y, vx: (Math.random() - 0.5) * 0.8, vy: -Math.random() * 1.5 - 0.5, size, alpha: 0.4, life: 1.0 }); }
+        function spawnCrater(y = -100, x = null, r = null) { craters.push({ x: x !== null ? x : 40 + Math.random() * (canvas.width - 80), y: y, r: r !== null ? r : 30 + Math.random() * 35 }); }
+        function spawnBuilding(y = -400) {
+            const side = Math.random() > 0.5 ? 'left' : 'right';
+            const w = 80 + Math.random() * 80;
+            const ruinPoints = [];
+            for(let i=0; i<=5; i++) ruinPoints.push(Math.random() * 40);
+            buildings.push({ x: side === 'left' ? -20 : canvas.width - w + 20, y: y, w: w, h: 400 + Math.random() * 400, side: side, ruinPoints: ruinPoints, windows: Array(6).fill(0).map(() => Math.random() > 0.3) });
+        }
+        function spawnEnemy() {
+            if (distance >= targetDistance - 150 || bossMode || bossDefeated) return;
+            enemies.push({ x: 50 + Math.random() * (canvas.width - 100), y: -60, w: 30, h: 45, shootTimer: Math.random() * 50, hp: 1, moveOffset: Math.random() * 100 });
+        }
+        function startBossFight() {
+            bossMode = true; enemies = [];
+            boss = { x: canvas.width / 2, y: -180, targetY: 100, w: 80, h: 120, hp: 60, maxHp: 60, dir: 1, shootTimer: 0, moveTimer: 0 };
+            document.getElementById('boss-ui').style.opacity = '1';
+        }
+        function triggerExplosion(x, y, isBig = false) {
+            const r = isBig ? 120 : 75;
+            explosions.push({ x: x, y: y, radius: 0, maxRadius: r + Math.random() * 50, life: 1.0, damageActive: true });
+            playSound('shoot'); 
+            container.classList.add('shake');
+            setTimeout(() => container.classList.remove('shake'), 400);
+            for(let i=0; i<12; i++) spawnSmoke(x + (Math.random()-0.5)*40, y + (Math.random()-0.5)*40, 30);
+        }
+        function isInCrater(p) { return craters.some(c => { const dx = p.x - c.x; const dy = (p.y + p.h/2) - c.y; return Math.sqrt(dx*dx + dy*dy) < c.r - 8; }); }
+
+        function update() {
+            if (!gameActive) return;
+            let currentScrollSpeed = 0;
+            if (!victoryScene) {
+                if (joystickState.active) {
+                    player.x += joystickState.x * player.speed;
+                    player.x = Math.max(40, Math.min(canvas.width - 40, player.x));
+                    if (joystickState.y < -0.2) { 
+                        if (!bossMode && !bossDefeated) { currentScrollSpeed = 3 * Math.abs(joystickState.y); distance += 0.5 * Math.abs(joystickState.y); }
+                    } else if (joystickState.y > 0.2) { 
+                        currentScrollSpeed = -2 * joystickState.y; 
+                        if (!bossMode && !bossDefeated) { distance -= 0.3 * joystickState.y; if (distance < 0) { distance = 0; currentScrollSpeed = 0; } }
+                    }
+                }
+                
+                document.getElementById('dist-val').innerText = Math.floor(Math.min(targetDistance, distance));
+                document.getElementById('dist-bar').style.width = (Math.min(targetDistance, distance) / targetDistance * 100) + '%';
+                
+                if (!bossMode) {
+                    shellTimer++;
+                    if (shellTimer > (300 - (distance/targetDistance) * 100) && currentScrollSpeed >= 0) {
+                        shells.push({ x: Math.random() * canvas.width, y: -50, targetY: Math.random() * (canvas.height * 0.75), vx: (Math.random() - 0.5) * 1.5, vy: 6 + Math.random() * 3 });
+                        shellTimer = 0;
+                    }
+                }
+                if (currentScrollSpeed > 0 && enemies.length < maxEnemies && !bossMode) { if (Math.random() < 0.03) spawnEnemy(); }
+
+                enemies.forEach((e, i) => {
+                    e.y += currentScrollSpeed; e.x += Math.sin((Date.now() / 500) + e.moveOffset) * 0.5; e.shootTimer++;
+                    if (e.shootTimer > 100 && e.y > 0 && e.y < canvas.height - 100) {
+                        let dx = player.x - e.x; let dy = player.y - e.y; let mag = Math.sqrt(dx*dx + dy*dy);
+                        enemyBullets.push({ x: e.x, y: e.y + 20, vx: (dx/mag) * 3, vy: (dy/mag) * 3 + 2, fromEnemy: true });
+                        playSound('enemyShoot'); e.shootTimer = 0 + Math.random() * 40; 
+                    }
+                    if (e.y > canvas.height + 100) enemies.splice(i, 1);
+                });
+                
+                if (distance >= targetDistance && !bossMode && !bossDefeated) startBossFight();
+                
+                if (bossMode && boss) {
+                    if (boss.y < boss.targetY) boss.y += 0.8;
+                    else {
+                        boss.moveTimer++; boss.x += Math.sin(boss.moveTimer * 0.015) * 1.2; boss.x = Math.max(70, Math.min(canvas.width - 70, boss.x));
+                        boss.shootTimer++;
+                        if (boss.shootTimer % 120 > 80 && boss.shootTimer % 12 === 0) {
+                            let dx = player.x - boss.x; let dy = player.y - boss.y; let mag = Math.sqrt(dx*dx + dy*dy);
+                            enemyBullets.push({ x: boss.x + 10, y: boss.y + 40, vx: (dx/mag) * 4 + (Math.random()-0.5), vy: (dy/mag) * 4 + 2, fromEnemy: true }); playSound('enemyShoot');
+                        }
+                        if (boss.shootTimer % 220 === 0) { playSound('tank'); shells.push({ x: boss.x, y: boss.y + 60, targetY: player.y, vx: 0, vy: 9 }); }
+                    }
+                    playerBullets.forEach((b, i) => {
+                        if (boss && b.x > boss.x - 35 && b.x < boss.x + 35 && b.y > boss.y - 45 && b.y < boss.y + 45) {
+                            boss.hp--; playSound('hit'); spawnSmoke(b.x, b.y, 10); playerBullets.splice(i, 1);
+                            document.getElementById('boss-hp-bar').style.width = (boss.hp / boss.maxHp * 100) + '%';
+                            if (boss.hp <= 0) {
+                                triggerExplosion(boss.x, boss.y, true); setTimeout(() => triggerExplosion(boss.x + 20, boss.y - 20, true), 200);
+                                bossMode = false; boss = null; bossDefeated = true;
+                                document.getElementById('boss-ui').style.opacity = '0';
+                                setTimeout(() => { victoryScene = true; document.getElementById('ui-header').style.opacity = '0'; document.getElementById('controls-ui').style.opacity = '0'; document.getElementById('flash-overlay').classList.add('victory-flash'); }, 1000);
+                            }
+                        }
+                    });
+                }
+                craters.forEach((c, i) => { c.y += currentScrollSpeed; if (c.y > canvas.height + 200) craters.splice(i, 1); });
+                if (craters.length < 8) spawnCrater(-150);
+                buildings.forEach((b, i) => { b.y += currentScrollSpeed; if (b.y > canvas.height + 600) buildings.splice(i, 1); });
+                if (buildings.length < 6) spawnBuilding(-600);
+                debris.forEach(d => { d.y += currentScrollSpeed; if(d.y > canvas.height) d.y = -10; });
+            } else {
+                victoryTimer++; const targetX = canvas.width / 2; player.x += (targetX - player.x) * 0.04; const targetY = (canvas.height * 0.65) - 120;
+                if (victoryTimer < 250) { player.y += (targetY - player.y) * 0.03; player.y -= Math.abs(Math.sin(victoryTimer * 0.2)) * 0.5; } else { player.y = targetY; }
+                player.flagAngle = Math.sin(victoryTimer * 0.1) * 0.12;
+                if (victoryTimer > 380) { gameActive = false; document.getElementById('winModal').classList.remove('hidden'); }
+            }
+            embers.forEach(e => { e.y += e.vy + currentScrollSpeed * 0.5; e.x += e.vx; if (e.y > canvas.height) e.y = -10; });
+            smokeParticles.forEach((p, i) => { p.x += p.vx; p.y += p.vy + currentScrollSpeed; p.life -= 0.01; p.size += 0.2; if (p.life <= 0) smokeParticles.splice(i, 1); });
+            shells.forEach((s, i) => { s.x += s.vx; s.y += s.vy + currentScrollSpeed; if (s.y >= s.targetY) { triggerExplosion(s.x, s.y); shells.splice(i, 1); } });
+            explosions.forEach((ex, i) => {
+                ex.radius += 5; ex.life -= 0.02; ex.y += currentScrollSpeed;
+                if (ex.damageActive && !victoryScene) {
+                    const dist = Math.sqrt((player.x - ex.x)**2 + (player.y + player.h/2 - ex.y)**2);
+                    if (dist < ex.maxRadius && !isInCrater(player) && invincible <= 0) { lives--; invincible = 60; playSound('hit'); updateHearts(); if (lives <= 0) { gameActive = false; document.getElementById('gameOverModal').classList.remove('hidden'); } }
+                    ex.damageActive = false; spawnCrater(ex.y, ex.x, ex.maxRadius * 0.8);
+                }
+                if (ex.life <= 0) explosions.splice(i, 1);
+            });
+            enemyBullets.forEach((b, i) => {
+                b.x += b.vx; b.y += b.vy + currentScrollSpeed;
+                if (!victoryScene && invincible <= 0 && !isInCrater(player)) {
+                    if (b.x > player.x - 15 && b.x < player.x + 15 && b.y > player.y && b.y < player.y + 35) { 
+                        lives--; invincible = 60; playSound('hit'); updateHearts(); enemyBullets.splice(i, 1); 
+                        if (lives <= 0) { gameActive = false; document.getElementById('gameOverModal').classList.remove('hidden'); } 
+                    }
+                }
+                if (b.y > canvas.height) enemyBullets.splice(i, 1);
+            });
+            playerBullets.forEach((b, i) => {
+                b.y += b.vy;
+                enemies.forEach((e, ei) => { if (b.x > e.x - 15 && b.x < e.x + 15 && b.y > e.y && b.y < e.y + 40) { e.hp--; if(e.hp <= 0) { enemies.splice(ei, 1); playSound('hit'); spawnSmoke(e.x, e.y, 20); } playerBullets.splice(i, 1); } });
+                if (b.y < -50) playerBullets.splice(i, 1);
+            });
+            if (invincible > 0) invincible--;
+        }
+
+        function updateHearts() { document.getElementById('hearts').innerHTML = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives); }
+
+        function drawReichstag(y) {
+            ctx.save(); ctx.translate(canvas.width / 2, y);
+            ctx.fillStyle = '#1e1e1e'; ctx.fillRect(-240, 10, 480, 240);
+            ctx.fillStyle = '#2a2a2a'; ctx.fillRect(-220, 0, 440, 240);
+            ctx.fillStyle = '#222'; for(let i = -180; i <= 180; i += 40) ctx.fillRect(i, 0, 10, 240);
+            ctx.beginPath(); ctx.moveTo(-220, 0); ctx.lineTo(220, 0); ctx.lineTo(0, -70); ctx.closePath(); ctx.fillStyle = '#333'; ctx.fill();
+            ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(0, -60, 80, Math.PI, 0); ctx.fill();
+            ctx.strokeStyle = '#333'; ctx.lineWidth = 4; ctx.beginPath(); for (let ang = Math.PI; ang <= 2*Math.PI; ang += 0.3) { ctx.moveTo(80 * Math.cos(ang), -60 + 80 * Math.sin(ang)); ctx.lineTo(0, -140); } ctx.stroke();
+            if (victoryScene && victoryTimer > 250) {
+                ctx.save(); ctx.translate(0, -140); 
+                const wave = Math.sin(victoryTimer * 0.2) * 5;
+                ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -70); ctx.stroke();
+                ctx.fillStyle = '#b71c1c'; ctx.beginPath(); ctx.moveTo(0, -70); ctx.quadraticCurveTo(30, -80 + wave, 60, -70); ctx.lineTo(60, -35); ctx.quadraticCurveTo(30, -45 + wave, 0, -35); ctx.fill();
+                ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(15, -60 + wave * 0.2, 4, 0, Math.PI*2); ctx.fill(); ctx.restore();
+            }
+            ctx.restore();
+        }
+        
+        function drawTank(x, y) {
+            ctx.save(); ctx.translate(x, y);
+            ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(0, 10, 45, 60, 0, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#4b5563'; ctx.fillRect(-25, -40, 50, 80);
+            ctx.fillStyle = '#111'; ctx.fillRect(-4, 25, 8, 60); 
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-18, -25); ctx.lineTo(-8, -25); ctx.stroke(); 
+            ctx.restore();
+        }
+
+        function drawBuilding(b) {
+            ctx.fillStyle = '#171717'; 
+            if (b.side === 'left') { ctx.beginPath(); ctx.moveTo(b.x + b.w, b.y); ctx.lineTo(b.x + b.w + 15, b.y - 15); ctx.lineTo(b.x + b.w + 15, b.y + b.h); ctx.lineTo(b.x + b.w, b.y + b.h); ctx.fill(); } 
+            else { ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - 15, b.y - 15); ctx.lineTo(b.x - 15, b.y + b.h); ctx.lineTo(b.x, b.y + b.h); ctx.fill(); }
+            ctx.fillStyle = '#262626'; ctx.beginPath(); ctx.moveTo(b.x, b.y + b.h); ctx.lineTo(b.x + b.w, b.y + b.h); 
+            const step = b.w / b.ruinPoints.length; for (let i = b.ruinPoints.length - 1; i >= 0; i--) { ctx.lineTo(b.x + i * step, b.y + b.ruinPoints[i]); } ctx.closePath(); ctx.fill();
+            const cols = 2; const rows = 3; const winW = 12; const winH = 20; const padX = (b.w - (cols * winW)) / (cols + 1);
+            for(let r=0; r<rows; r++) { for(let c=0; c<cols; c++) { const wx = b.x + padX + c * (winW + padX); const wy = b.y + 60 + r * (winH + 20); if (wy + winH < b.y + b.h) { if (b.windows[(r * cols + c) % b.windows.length]) { ctx.fillStyle = '#0a0a0a'; ctx.fillRect(wx, wy, winW, winH); } else { ctx.fillStyle = '#050505'; ctx.fillRect(wx, wy, winW, winH); } } } }
+        }
+
+        function drawSoldier(x, y, color, hasFlag = false, hasRifle = false, isEnemy = false) {
+            if (victoryScene && victoryTimer > 250 && hasFlag) hasFlag = false;
+            ctx.save(); ctx.translate(x, y);
+            const isWalking = (!isEnemy && joystickState.active && Math.abs(joystickState.y) > 0.1) || (victoryScene && victoryTimer < 250); const walk = isWalking ? Math.sin(Date.now() * 0.015) * 3 : 0;
+            ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 36, 12, 6, 0, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#000'; ctx.fillRect(-6, 32 + (walk > 0 ? 0 : walk), 5, 8); ctx.fillRect(1, 32 + (walk < 0 ? 0 : -walk), 5, 8);
+            ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-11, 8, 22, 22, 3); ctx.fill();
+            ctx.fillStyle = '#dcb895'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = isEnemy ? '#374151' : '#4f5e3a'; ctx.beginPath(); ctx.arc(0, -3, 8.5, Math.PI, 0); ctx.fill(); 
+            if (hasFlag && !victoryScene) { ctx.save(); ctx.rotate(player.flagAngle); ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(4, 15); ctx.lineTo(4, -45); ctx.stroke(); ctx.fillStyle = '#dc2626'; ctx.fillRect(4, -45, 20, 12); ctx.restore(); }
+            if (hasRifle && !hasFlag) { ctx.fillStyle = '#1a1a1a'; if (isEnemy) { ctx.fillRect(-8, 15, 16, 3); } else { ctx.fillRect(5, 11, 2, 12); } }
+            ctx.restore();
+        }
+
+        function draw() {
+            ctx.fillStyle = '#2b2b2b'; ctx.fillRect(0, 0, canvas.width, canvas.height); 
+            debris.forEach(d => { ctx.fillStyle = d.color; ctx.fillRect(d.x, d.y, d.size, d.size); });
+            if (distance > 600 || victoryScene) { const prog = Math.min(1, (distance - 600) / 400); const rY = victoryScene ? (canvas.height * 0.65) : (canvas.height - prog * 450); drawReichstag(rY); }
+            buildings.forEach(b => drawBuilding(b));
+            craters.forEach(c => { ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI*2); ctx.fill(); });
+            smokeParticles.forEach(p => { ctx.fillStyle = `rgba(100, 100, 100, ${p.alpha * p.life})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill(); });
+            enemies.forEach(e => drawSoldier(e.x, e.y, '#4b5563', false, true, true));
+            if (bossMode && boss) drawTank(boss.x, boss.y);
+            if (invincible % 6 < 3) { drawSoldier(player.x - 18, player.y, '#5a6b46', true, false); drawSoldier(player.x + 18, player.y + 18, '#65784f', false, true); }
+            enemyBullets.forEach(b => { ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx*2, b.y - b.vy*2); ctx.stroke(); });
+            playerBullets.forEach(b => { ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x, b.y + 10); ctx.stroke(); });
+            ctx.globalCompositeOperation = 'lighter';
+            explosions.forEach(ex => { const grad = ctx.createRadialGradient(ex.x, ex.y, 0, ex.x, ex.y, ex.radius); grad.addColorStop(0, `rgba(255, 200, 50, ${ex.life})`); grad.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(ex.x, ex.y, ex.radius, 0, Math.PI*2); ctx.fill(); });
+            ctx.globalCompositeOperation = 'source-over';
+            embers.forEach(e => { ctx.fillStyle = `rgba(255, 100, 0, ${e.life})`; ctx.fillRect(e.x, e.y, e.size, e.size); });
+            const vig = ctx.createRadialGradient(canvas.width/2, canvas.height/2, canvas.height/2, canvas.width/2, canvas.height/2, canvas.height); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.6)'); ctx.fillStyle = vig; ctx.fillRect(0,0,canvas.width,canvas.height);
+        }
+
+        function gameLoop() { update(); draw(); requestAnimationFrame(gameLoop); }
+    </script>
+</body>
+</html>
